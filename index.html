@@ -26,7 +26,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(6,17,29,.94);backdrop-f
 .nav{height:77px;display:flex;align-items:center;justify-content:space-between;gap:18px}
 .brand{font-weight:800;font-size:30px;letter-spacing:2px}.brand b{color:var(--gold)}
 .brand small{display:block;font-size:8px;letter-spacing:1.4px;color:#c2c7cd;margin-top:-4px}
-.navlinks{display:flex;align-items:center;gap:27px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.navlinks{display:flex;align-items:center;gap:14px;font-size:11px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
 .navlinks a{padding:29px 0;position:relative}.navlinks a:hover,.navlinks a.active{color:var(--gold)}
 .navlinks a.active:after{content:"";position:absolute;bottom:0;left:0;width:33px;height:2px;background:var(--gold)}
 .nav-drop{position:relative}.dropbtn{background:none;border:0;color:inherit;cursor:pointer;font-weight:700;font-size:11px;padding:29px 0}
@@ -54,13 +54,23 @@ footer{padding:26px 0;color:#8995a0;font-size:10px}.footer-row{display:flex;just
 .whatsapp{position:fixed;right:22px;bottom:20px;z-index:150;background:linear-gradient(135deg,#1acb69,#0d9f50);border:0;color:#fff;border-radius:28px;padding:14px 23px;font-weight:700;box-shadow:0 10px 30px #0008;cursor:pointer}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:200;padding:20px}.modal.show{display:flex}.modal-box{width:min(460px,100%);background:#0c1a2a;border:1px solid #33485c;border-radius:10px;padding:24px;position:relative}.close{position:absolute;right:15px;top:10px;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}.modal h2{font-size:31px}.form-grid{display:grid;gap:12px;margin-top:15px}.form-grid input,.form-grid select,.form-grid textarea{width:100%;background:#071321;color:#fff;border:1px solid #314256;border-radius:5px;padding:12px;font:inherit;font-size:12px}.notice{display:none;margin-top:12px;padding:10px;border-radius:5px;background:#103f2b;color:#9cf0bf;font-size:11px}
 #mobileMenu{display:none}
-@media(max-width:820px){
+main section[id],footer[id]{scroll-margin-top:112px}
+.arion-section{background:#0a1928}
+.arion-card{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px;border:1px solid #30445a;border-radius:4px;background:#0d2032}
+.arion-card h2{font-size:clamp(28px,4vw,38px);color:#eef0f2}
+.arion-card p{max-width:56ch;margin:8px 0 0;font-size:14px;line-height:1.6;color:#b8c3ce}
+.arion-card .cta{flex-shrink:0;text-align:center}
+@media(max-width:900px){
  .topbar{display:none}.nav{height:68px}.navlinks,.nav>.cta,.nav>.lang{display:none}.mobile-toggle{display:block}
  #mobileMenu{position:absolute;top:68px;left:0;right:0;background:#0a1828;border-bottom:1px solid #2b3d50;padding:10px 22px}
  #mobileMenu.show{display:block}#mobileMenu a{display:block;padding:13px 0;border-bottom:1px solid #203245;font-size:12px}
+ main section[id],footer[id]{scroll-margin-top:69px}
+}
+@media(max-width:820px){
  .hero{min-height:560px}.hero-img{width:100%;opacity:.55}.hero:after{background:linear-gradient(90deg,#07111ddd,#07111d99),linear-gradient(0deg,#07111d,transparent 45%)}h1{font-size:52px}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.stat{padding:13px}.cards{grid-template-columns:repeat(2,1fr)}.card{min-height:255px}.work-grid,.zevaro-grid{grid-template-columns:1fr}.work-copy,.zevaro-copy{padding:28px 0}.work-img{min-height:260px}.market{min-height:260px}.sectors{grid-template-columns:repeat(5,1fr)}.wrap{padding:0 16px}
 }
 @media(max-width:480px){h1{font-size:46px}.hero-content{padding-top:42px}.stats{margin-top:24px}.section-title{font-size:30px}.cards{grid-template-columns:1fr}.card{min-height:230px}.card-img{height:125px}.actions{flex-wrap:wrap}.stat b{font-size:19px}.stat-icon{font-size:23px}}
+@media(max-width:600px){.arion-card{flex-direction:column;align-items:flex-start;padding:22px;gap:16px}}
 
 /* V20 navigation sections fix */
 html{scroll-behavior:smooth}
@@ -109,13 +119,13 @@ html{scroll-behavior:smooth}
    <div class="nav-drop"><button class="dropbtn" id="serviceBtn">SERVICES⌄</button><div class="dropdown" id="serviceMenu">
     <a href="#" onclick="openConsultFor('Business Consulting');return false">Business Consulting</a><a href="#" onclick="openConsultFor('HRGA Consulting');return false">HRGA Consulting</a><a href="#" onclick="openConsultFor('Corporate & Licensing');return false">Corporate & Licensing</a><a href="#" onclick="openConsultFor('Immigration & Maritime');return false">Immigration & Maritime</a><a href="#" onclick="openConsultFor('Investment & Partnership');return false">Investment & Partnership</a>
    </div></div>
-   <a href="#workforce">WORKFORCE</a><a href="#portfolio">PORTFOLIO</a><a href="#" onclick="openConsultFor('ZEVARO77');return false">ZEVARO77</a><a href="#contact">CONTACT</a>
+   <a href="#workforce">WORKFORCE</a><a href="#portfolio">PORTFOLIO</a><a href="#ariondigital1-ai">ARION AI</a><a href="#" onclick="openConsultFor('ZEVARO77');return false">ZEVARO77</a><a href="#contact">CONTACT</a>
   </nav>
   <button class="cta" onclick="openConsult()">CONSULTATION</button>
   <div class="lang"><button class="active" data-lang="id">ID</button><button data-lang="en">EN</button></div>
-  <button class="mobile-toggle" id="mobileToggle">☰</button>
+  <button class="mobile-toggle" id="mobileToggle" type="button" aria-label="Menu navigasi" aria-controls="mobileMenu" aria-expanded="false">☰</button>
  </div>
- <div id="mobileMenu"><a href="#home">HOME</a><a href="#about">ABOUT</a><a href="#services">SERVICES</a><a href="#workforce">WORKFORCE</a><a href="#portfolio">PORTFOLIO</a><a href="#" onclick="openConsultFor('ZEVARO77');return false">ZEVARO77</a><a href="#contact">CONTACT</a><a href="#" onclick="openConsult();return false">CONSULTATION</a></div>
+ <div id="mobileMenu"><a href="#home">HOME</a><a href="#about">ABOUT</a><a href="#services">SERVICES</a><a href="#workforce">WORKFORCE</a><a href="#portfolio">PORTFOLIO</a><a href="#ariondigital1-ai">ARION AI</a><a href="#" onclick="openConsultFor('ZEVARO77');return false">ZEVARO77</a><a href="#contact">CONTACT</a><a href="#" onclick="openConsult();return false">CONSULTATION</a></div>
 </header>
 
 <main>
@@ -193,6 +203,17 @@ html{scroll-behavior:smooth}
 </section>
 
 
+<section id="ariondigital1-ai" class="arion-section" aria-labelledby="arion-title">
+  <div class="wrap">
+    <div class="arion-card">
+      <div>
+        <h2 id="arion-title">Ariondigital1 AI</h2>
+        <p data-id="Platform AI untuk bisnis dengan asisten AI, agen AI, dan otomatisasi alur kerja." data-en="An AI platform for businesses with AI assistants, AI agents, and workflow automation.">Platform AI untuk bisnis dengan asisten AI, agen AI, dan otomatisasi alur kerja.</p>
+      </div>
+      <a class="cta" href="https://ariondigital-ai.ariondigital1.workers.dev/beranda" target="_blank" rel="noopener noreferrer" data-id="BUKA ARIONDIGITAL1 AI ↗" data-en="VISIT ARIONDIGITAL1 AI ↗">BUKA ARIONDIGITAL1 AI ↗</a>
+    </div>
+  </div>
+</section>
 <section class="zevaro" id="zevaro"><div class="wrap zevaro-grid"><div class="zevaro-copy"><div class="section-kicker" style="text-align:left">ZEVARO77</div><h2>Trading Education & Market Insight</h2><p>Edukasi trading, analisa XAUUSD, manajemen risiko, dan jurnal trading harian.</p><div class="checks"><span>Mentoring & Edukasi</span><span>Trading Journal</span><span>Market Outlook Harian</span><span>XAUUSD Analysis</span></div></div><div class="market"><button class="goldbtn" onclick="openConsultFor('ZEVARO77')">KUNJUNGI ZEVARO77</button></div></div></section>
 </main>
 
@@ -205,15 +226,21 @@ html{scroll-behavior:smooth}
 const serviceBtn=document.getElementById('serviceBtn'), serviceMenu=document.getElementById('serviceMenu');
 serviceBtn.addEventListener('click',()=>serviceMenu.classList.toggle('show'));
 document.addEventListener('click',e=>{if(!e.target.closest('.nav-drop'))serviceMenu.classList.remove('show')});
-document.getElementById('mobileToggle').addEventListener('click',()=>document.getElementById('mobileMenu').classList.toggle('show'));
-document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>document.getElementById('mobileMenu').classList.remove('show')));
+const mobileToggle = document.getElementById('mobileToggle');
+const mobileMenu = document.getElementById('mobileMenu');
+function closeMobileMenu(){
+  mobileMenu.classList.remove('show');
+  mobileToggle.setAttribute('aria-expanded','false');
+}
+mobileToggle.addEventListener('click',()=>mobileToggle.setAttribute('aria-expanded',String(mobileMenu.classList.toggle('show'))));
+mobileMenu.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMobileMenu));
 function openConsult(){document.getElementById('consultModal').classList.add('show')}
 function openConsultFor(serviceName){
   const select=document.getElementById('service');
   if(select && [...select.options].some(option=>option.value===serviceName)) select.value=serviceName;
   document.getElementById('consultModal').classList.add('show');
   serviceMenu.classList.remove('show');
-  document.getElementById('mobileMenu').classList.remove('show');
+  closeMobileMenu();
 }
 function closeConsult(){document.getElementById('consultModal').classList.remove('show')}
 document.getElementById('consultModal').addEventListener('click',e=>{if(e.target.id==='consultModal')closeConsult()});
@@ -279,12 +306,12 @@ document.querySelectorAll('a[href^="#"]').forEach(link=>{
       target.scrollIntoView({behavior:'smooth',block:'start'});
       history.replaceState(null,'',targetId);
       serviceMenu.classList.remove('show');
-      document.getElementById('mobileMenu').classList.remove('show');
+      closeMobileMenu();
     }
   });
 });
 const navAnchorMap=[...document.querySelectorAll('.navlinks>a[href^="#"]')];
-const sectionTargets=['home','about','services','workforce','portfolio','zevaro','contact']
+const sectionTargets=['home','about','services','workforce','portfolio','ariondigital1-ai','zevaro','contact']
   .map(id=>document.getElementById(id)).filter(Boolean);
 const navObserver=new IntersectionObserver(entries=>{
   const visible=entries.filter(x=>x.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
