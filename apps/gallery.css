@@ -1,0 +1,36 @@
+.portfolio-section .portfolio-wrap { max-width: 1120px; }
+.portfolio-heading { max-width: 680px; margin-bottom: 24px; }
+.portfolio-heading .section-title { text-align: left; font-size: clamp(36px, 5vw, 57px); line-height: 1.02; margin-bottom: 12px; }
+.portfolio-heading p { font-size: 14px; color: #bac7d8; line-height: 1.65; margin: 0; }
+.demo-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px; }
+.demo-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #31425a; border-radius: 14px; background: #0c1b2c; }
+.demo-card:hover, .demo-card:focus-within { border-color: #ac9add; }
+.demo-preview { display: block; position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #101c31; border-bottom: 1px solid #31425a; }
+.demo-preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.demo-card-body { display: flex; flex: 1; flex-direction: column; padding: 16px; }
+.demo-category { color: #bdcaff; font-size: 10px; letter-spacing: .09em; font-weight: 800; text-transform: uppercase; }
+.demo-card h3 { font-family: Manrope,Arial,sans-serif; font-size: 17px; line-height: 1.28; margin: 7px 0 6px; }
+.demo-card p { color: #b2bfd0; font-size: 12px; line-height: 1.6; margin: 0 0 14px; }
+.demo-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; margin-top: auto; }
+.demo-links a { color: #e1c58d; font-size: 12px; font-weight: 750; text-underline-offset: 3px; }
+.demo-links a:hover { text-decoration: underline; }
+.demo-preview:focus-visible,.demo-links a:focus-visible,.services-portfolio a:focus-visible { outline: 2px solid #c5b8ff; outline-offset: -3px; }
+.services-portfolio { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 19px; padding: 16px; border: 1px solid #31425a; border-radius: 8px; background: #0f1e31; }
+.services-portfolio p { margin: 0; color: #c2cedc; font-size: 13px; line-height: 1.5; }
+.services-portfolio a { flex-shrink: 0; }
+.portfolio-experience { margin-top: 24px; color: #d6e0ef; }
+.portfolio-experience summary { cursor: pointer; font-size: 14px; font-weight: 750; margin-bottom: 15px; }
+#services article[id] { scroll-margin-top: 125px; }
+@media (max-width: 900px) {
+  #services article[id] { scroll-margin-top: 80px; }
+}
+@media (max-width: 780px) {
+  .demo-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 500px) {
+  .demo-grid { grid-template-columns: 1fr; }
+  .services-portfolio { align-items: flex-start; flex-direction: column; }
+}
+.founder-portfolio { display: inline-block; margin-top: 17px; color: #e9cb93; font-size: 13px; font-weight: 750; text-underline-offset: 3px; }
+.founder-portfolio:hover { text-decoration: underline; }
+.arion-card .arion-founder { color: #e9cb93; font-size: 12px; font-weight: 750; }
