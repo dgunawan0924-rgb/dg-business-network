@@ -1,0 +1,9 @@
+# XAUUSD holdout for ZEVARO77 v2
+
+Development uses the previously examined FeziweMelvin MetaTrader 4 archive, which ends on 2025-06-06. Six candidate probability thresholds (52–57%) were examined there. V2 uses 55%, with at least 30 development trades and positive net return at the base fee. It must still pass the cost and paired-sample tests on the next archive. V1 keeps its original 57% direction threshold.
+
+Frozen holdout: first execution candle whose opening timestamp is at or after 2025-06-09T00:00Z, through the penultimate D1 record in the Infinox MT5 archive `simom1/XAUUSD-history`, snapshot 2026-11-17. Exclude the final row because its closing status is unverified. No outcome in that period is inspected to select hyperparameters. During testing each refit can use only observations closed at or before its signal, per the walk-forward rule.
+
+Base simulation for all entries: USD 10,000; 0.50% risk per position; 4 bps per side; up to 1× equity; next candle open entry; one-candle hold; stop 1.25 ATR, target 1.75R from the stop distance, conservative stop-first on conflicting touches; pause at 10% maximum drawdown. Replay V2's same signals at 8 bps per side as a stress check. Separate directional accuracy and trade win rate. Pair calendar-bar returns for an approximate 90% circular-block interval against EMA (block size 10, 1,200 draws, fixed seed).
+
+The V2 model estimates LONG and SHORT expected net R and probabilities of net profit. The fixed filters require at least 0.035 expected R, a 0.025R margin over the other side, and 55% estimated net-profit probability. V2 and V1 direction Brier scores use the same candle labels, including dates with no trade. HyperGrok and Chen Kuo Sen results require documented rules or signals plus matching dates. No unverified lookalike strategy enters the comparison.

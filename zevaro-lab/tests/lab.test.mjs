@@ -105,3 +105,28 @@ test('assessment exposes poor evidence and only passes on a common positive benc
   assert.equal(poor.reasons.length, 2);
   assert.equal(assessment({ ...evaluation, classified: 10 }, model, trend, stress).code, 'insufficient');
 });
+
+test('fixed UTC holdout begins on the first observable execution candle', () => {
+  const data = demoCandles();
+  const report = runLab(data, { testFrom: '2025-01-01' });
+  assert.equal(report.testStart.slice(0, 10), '2025-01-01');
+  assert.ok(report.signalTimes[0] < report.testStart);
+  assert.equal(report.directional.model.count, report.directional.legacy.count);
+  assert.ok(report.interval.low <= report.interval.high);
+  assert.throws(() => runLab(data, { testFrom: '2025-02-30' }), /tanggal UTC/);
+  assert.throws(() => runLab(data, { testFrom: '2021-01-11' }), /120 candle/);
+  assert.throws(() => runLab(data, { testFrom: '2025-10-15' }), /30 candle/);
+});
+
+test('external signals must match every signal timestamp and get an identical fill model', () => {
+  const data = demoCandles().slice(0, 330);
+  const report = runLab(data);
+  const toCsv = rows => 'timestamp,side\n' + rows.join('\n');
+  const dates = report.signalTimes.map(time => time + ',LONG');
+  const withSignals = runLab(data, {}, toCsv(dates));
+  assert.deepEqual(withSignals.strategies.external.curve, report.strategies.long.curve);
+  assert.equal(withSignals.strategies.external.fees, report.strategies.long.fees);
+  assert.throws(() => runLab(data, {}, toCsv(dates.slice(1))), /tepat/);
+  assert.throws(() => runLab(data, {}, toCsv([dates[1], ...dates.slice(1)])), /timestamp/);
+  assert.throws(() => runLab(data, {}, toCsv([dates[0].replace('LONG', 'UNKNOWN'), ...dates.slice(1)])), /arah harus/);
+});

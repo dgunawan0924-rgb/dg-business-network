@@ -65,3 +65,28 @@ export function demoCandles() {
   }
   return candles;
 }
+
+export function matchSignals(text, expectedTimes) {
+  if (text.length > MAX_FILE_BYTES) throw new Error('CSV sinyal melebihi 4 MB.');
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter(line => line.trim());
+  const delimiter = lines[0]?.includes(';') ? ';' : ',';
+  const header = cells(lines[0] ?? '', delimiter).map(value => value.toLowerCase());
+  const timeIndex = header.indexOf('timestamp');
+  const sideIndex = header.indexOf('side');
+  if (timeIndex < 0 || sideIndex < 0) throw new Error('CSV pembanding perlu kolom timestamp,side.');
+  if (lines.length !== expectedTimes.length + 1) {
+    throw new Error(`CSV pembanding perlu tepat ${expectedTimes.length} baris sinyal untuk periode uji ini.`);
+  }
+  const result = new Map();
+  for (let i = 0; i < expectedTimes.length; i++) {
+    const row = cells(lines[i + 1], delimiter);
+    if (dateValue(row[timeIndex] ?? '') !== expectedTimes[i]) {
+      throw new Error(`CSV pembanding baris ${i + 2}: timestamp tidak cocok dengan templat periode uji.`);
+    }
+    const type = row[sideIndex]?.toUpperCase();
+    const side = type === 'LONG' ? 1 : type === 'SHORT' ? -1 : type === 'FLAT' ? 0 : null;
+    if (side === null) throw new Error(`CSV pembanding baris ${i + 2}: arah harus LONG, SHORT atau FLAT.`);
+    result.set(expectedTimes[i], side);
+  }
+  return result;
+}

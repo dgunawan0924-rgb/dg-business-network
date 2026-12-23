@@ -1,7 +1,10 @@
-import { MIN_ROWS } from './data.mjs';
+import { MIN_ROWS, matchSignals } from './data.mjs';
+import { estimatePayoff, fitPayoff, pairedInterval } from './payoff.mjs';
 
-export const defaults = { capital: 10000, riskPct: 0.5, costBps: 4, confidence: 0.57, maxDrawdownPct: 10 };
+export const defaults = { capital: 10000, riskPct: 0.5, costBps: 4, confidence: 0.55, maxDrawdownPct: 10 };
 const FEATURE_NAMES = ['Tren EMA', 'Momentum 5 candle', 'Posisi dalam rentang', 'Badan candle', 'Tekanan arah', 'Perubahan volatilitas'];
+const PAYOFF_FEATURES = [...FEATURE_NAMES, 'Efisiensi 7 candle', 'Interaksi tren–volatilitas'];
+const LEGACY_CONFIDENCE = .57;
 const WARMUP = 48;
 const RETRAIN_EVERY = 24;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -39,8 +42,11 @@ function features(candles) {
     const trend = (fast - slow) / scale;
     const volatility = scale / Math.max(slowAtr, bar.close * 0.00001);
     const pressure = (2 * bar.close - bar.high - bar.low) / Math.max(bar.high - bar.low, scale * .1);
+    const lastEight = trailing.slice(-8);
+    const signedMove = bar.close - lastEight[0].close;
+    const absoluteMove = lastEight.slice(1).reduce((sum, item, j) => sum + Math.abs(item.close - lastEight[j].close), 0);
     return {
-      atr: scale, trend, volatility,
+      atr: scale, trend, volatility, efficiency: absoluteMove ? signedMove / absoluteMove : 0,
       x: [
         trend, (bar.close - (candles[i - 5]?.close ?? bar.close)) / scale,
         (bar.close - middle) / Math.max(high - low, scale) * 2,
@@ -50,10 +56,10 @@ function features(candles) {
   });
 }
 
-function train(rows) {
+function train(rows, width = FEATURE_NAMES.length, strength = .035) {
   const prior = (rows.reduce((count, row) => count + row.y, 0) + 1) / (rows.length + 2);
   const bias = Math.log(prior / (1 - prior));
-  const weights = new Array(FEATURE_NAMES.length + 1).fill(0);
+  const weights = new Array(width + 1).fill(0);
   weights[0] = bias;
   if (!rows.length) return { weights, prior };
   for (let pass = 0; pass < 35; pass++) {
@@ -64,45 +70,85 @@ function train(rows) {
       x.forEach((value, feature) => { gradient[feature + 1] += error * value; });
     }
     for (let j = 0; j < weights.length; j++) {
-      weights[j] -= .42 * (gradient[j] / rows.length + (j ? .035 * weights[j] : 0));
+      weights[j] -= .42 * (gradient[j] / rows.length + (j ? strength * weights[j] : 0));
     }
   }
   return { weights, prior };
 }
 
-export function buildPredictions(candles, testStart) {
+function payoffVector(vector) {
+  return [...vector.x, vector.efficiency, clamp(vector.trend * (vector.volatility - 1), -2, 2)];
+}
+
+function fitCostAware(rows) {
+  const sides = [-1, 1].map((side, j) => {
+    const targets = rows.map(row => ({ x: row.x, r: row.payoff[j], y: Number(row.payoff[j] > 0) }));
+    return { side, coefficients: fitPayoff(targets), win: train(targets, PAYOFF_FEATURES.length, .12) };
+  });
+  const direction = train(rows.filter(row => row.y !== null), PAYOFF_FEATURES.length, .14);
+  return { sides, direction };
+}
+
+export function buildPredictions(candles, testStart, settings = defaults) {
   const vectors = features(candles);
   let fastModel;
   let slowModel;
+  let costAware;
   let trainedThrough;
   const predictions = [];
   for (let i = testStart; i < candles.length - 1; i++) {
     if ((i - testStart) % RETRAIN_EVERY === 0) {
       const first = Math.max(WARMUP, i - 420);
       const rows = [];
-      // A signal at index j uses candle j + 1 as its label, no later than the current closed candle.
+      const costRows = [];
+      // Row j's outcome is known by close of i. Row i is always a fresh forecast.
       for (let j = first; j < i; j++) {
         const bar = candles[j + 1];
-        if (bar.close !== bar.open) rows.push({ x: vectors[j].x, y: Number(bar.close > bar.open) });
+        const vector = vectors[j];
+        const y = bar.close === bar.open ? null : Number(bar.close > bar.open);
+        if (y !== null) rows.push({ x: vector.x, y });
+        const payoff = [-1, 1].map(side => {
+          const fill = fillTrade(bar, side, vector.atr, settings.capital, settings);
+          return fill.net / fill.risk;
+        });
+        costRows.push({ x: payoffVector(vector), y, payoff });
       }
       slowModel = train(rows);
       fastModel = train(rows.slice(-140));
+      costAware = fitCostAware(costRows);
       trainedThrough = candles[i].time;
     }
-    const { atr, trend, volatility, x } = vectors[i];
+    const vector = vectors[i];
+    const { atr, trend, volatility, x } = vector;
     const slowScore = sigmoid(slowModel.weights[0] + dot(slowModel.weights.slice(1), x));
     const fastScore = sigmoid(fastModel.weights[0] + dot(fastModel.weights.slice(1), x));
     const fastMix = volatility >= 1.15 ? .6 : .35;
     const pUp = slowScore * (1 - fastMix) + fastScore * fastMix;
+    const inputs = payoffVector(vector);
+    const rawDirection = sigmoid(costAware.direction.weights[0] + dot(costAware.direction.weights.slice(1), inputs));
+    const costPUp = costAware.direction.prior + .5 * (rawDirection - costAware.direction.prior);
+    const costScores = costAware.sides.map(({ side, coefficients, win }) => ({
+      side, edge: estimatePayoff(coefficients, inputs),
+      probability: sigmoid(win.weights[0] + dot(win.weights.slice(1), inputs)),
+      factors: PAYOFF_FEATURES.map((name, j) => ({ name, score: inputs[j] * (coefficients[j + 1] ?? 0) })),
+    })).sort((a, b) => b.edge - a.edge);
     const next = candles[i + 1];
     predictions.push({
-      signalTime: candles[i].time, trainedThrough, bar: next, atr, trend, volatility, pUp,
+      signalTime: candles[i].time, trainedThrough, bar: next, atr, trend, volatility, pUp, costPUp, costScores,
       prior: slowModel.prior, disagreement: Math.abs(slowScore - fastScore),
       actual: next.close === next.open ? null : Number(next.close > next.open),
-      factors: x.map((value, j) => ({ name: FEATURE_NAMES[j], score: value * (slowModel.weights[j + 1] * (1 - fastMix) + fastModel.weights[j + 1] * fastMix) })),
     });
   }
   return predictions;
+}
+
+export function costAwareDecision(point, confidence) {
+  const [best, other] = point.costScores;
+  const details = { probability: best.probability, edge: best.edge };
+  if (point.volatility > 2.2 || point.volatility < .45) return { ...details, side: 0, reason: 'Volatilitas di luar rentang model' };
+  if (best.edge < .035 || best.edge - other.edge < .025) return { ...details, side: 0, reason: 'Estimasi R setelah biaya terlalu kecil atau kedua arah terlalu dekat' };
+  if (best.probability < confidence) return { ...details, side: 0, reason: 'Peluang laba bersih belum melewati ambang' };
+  return { ...details, side: best.side, reason: 'Peluang laba bersih dan estimasi R melewati ambang' };
 }
 
 export function modelDecision(point, confidence) {
@@ -161,7 +207,7 @@ function simulate(predictions, decide, settings, keepTrades = false) {
       if (trade.net < 0) netLosses -= trade.net;
       if (keepTrades) {
         trades.push({ ...trade, time: date(point.bar.time), signalTime: date(point.signalTime), trainedThrough: date(point.trainedThrough),
-          side: decision.side === 1 ? 'LONG' : 'SHORT', probability: point.pUp, reason: decision.reason, equity });
+          side: decision.side === 1 ? 'LONG' : 'SHORT', probability: decision.probability ?? null, edge: decision.edge ?? null, reason: decision.reason ?? '', equity });
       }
     }
     curve.push({ time: point.bar.time, equity });
@@ -173,21 +219,26 @@ function simulate(predictions, decide, settings, keepTrades = false) {
   };
 }
 
-function evaluate(predictions, confidence) {
+function signalAccuracy(predictions, decide) {
   const known = predictions.filter(point => point.actual !== null);
-  const active = known.filter(point => modelDecision(point, confidence).side);
+  const active = known.map(point => [point, decide(point).side]).filter(([, side]) => side);
+  return { count: known.length, classified: active.length,
+    accuracy: active.length ? average(active.map(([point, side]) => Number((side === 1) === Boolean(point.actual)))) : null };
+}
+
+function evaluate(predictions, decide, probability) {
+  const stats = signalAccuracy(predictions, decide);
+  const known = predictions.filter(point => point.actual !== null);
   if (!known.length) return { count: 0, classified: 0, accuracy: null, brier: null, priorBrier: null, coverage: null, bins: [] };
   return {
-    count: known.length,
-    classified: active.length,
-    accuracy: active.length ? average(active.map(point => Number((point.pUp >= .5) === Boolean(point.actual)))) : null,
-    brier: average(known.map(point => (point.pUp - point.actual) ** 2)),
+    ...stats,
+    brier: average(known.map(point => (probability(point) - point.actual) ** 2)),
     priorBrier: average(known.map(point => (point.prior - point.actual) ** 2)),
-    coverage: active.length / known.length,
+    coverage: stats.classified / known.length,
     bins: Array.from({ length: 5 }, (_, i) => {
-      const sample = known.filter(point => Math.min(4, Math.floor(point.pUp * 5)) === i);
+      const sample = known.filter(point => Math.min(4, Math.floor(probability(point) * 5)) === i);
       return { from: i / 5, to: (i + 1) / 5, n: sample.length,
-        forecast: sample.length ? average(sample.map(point => point.pUp)) : null,
+        forecast: sample.length ? average(sample.map(probability)) : null,
         observed: sample.length ? average(sample.map(point => point.actual)) : null };
     }),
   };
@@ -205,37 +256,64 @@ export function assessment(evaluation, model, trend, stress) {
   return { code: reasons.length ? 'review' : 'passed', reasons };
 }
 
-export function runLab(candles, input = {}) {
+export function runLab(candles, input = {}, externalSignals) {
   if (candles.length < MIN_ROWS) throw new Error(`Diperlukan setidaknya ${MIN_ROWS} candle.`);
   const settings = { ...defaults, ...input };
   validateSettings(settings);
-  const split = Math.floor(candles.length * .55);
-  const predictions = buildPredictions(candles, split);
-  const model = point => modelDecision(point, settings.confidence);
-  const trend = point => ({ side: Math.abs(point.trend) > .18 ? Math.sign(point.trend) : 0 });
+  let split = Math.floor(candles.length * .55);
+  if (settings.testFrom) {
+    const time = Date.parse(settings.testFrom);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(settings.testFrom) || !Number.isFinite(time) || date(time).slice(0, 10) !== settings.testFrom) {
+      throw new Error('Tanggal awal uji harus berupa tanggal UTC yang valid.');
+    }
+    split = candles.findIndex(candle => candle.time >= time) - 1;
+    if (split < 119 || candles.length - split - 1 < 30) throw new Error('Periode uji perlu 120 candle awal dan minimal 30 candle uji.');
+  }
+  const predictions = buildPredictions(candles, split, settings);
+  const model = point => costAwareDecision(point, settings.confidence);
+  const legacy = point => ({ ...modelDecision(point, LEGACY_CONFIDENCE), probability: Math.max(point.pUp, 1 - point.pUp) });
+  const trend = point => ({ side: Math.abs(point.trend) > .18 ? Math.sign(point.trend) : 0, reason: 'Selisih EMA 8 dan EMA 24 melewati ambang ATR' });
   const alwaysLong = () => ({ side: 1 });
   const stressSettings = { ...settings, costBps: settings.costBps * 2 };
-  const evaluation = evaluate(predictions, settings.confidence);
+  const evaluation = evaluate(predictions, model, point => point.costPUp);
   const latest = predictions.at(-1);
   const periods = Array.from({ length: 3 }, (_, i) => {
     const from = Math.floor(i * predictions.length / 3);
     const to = Math.floor((i + 1) * predictions.length / 3);
     const slice = predictions.slice(from, to);
-    const metrics = evaluate(slice, settings.confidence);
+    const metrics = evaluate(slice, model, point => point.costPUp);
     return { ...metrics, start: date(slice[0].bar.time), end: date(slice.at(-1).bar.time) };
   });
   const strategies = {
     model: simulate(predictions, model, settings, true),
-    trend: simulate(predictions, trend, settings),
+    legacy: simulate(predictions, legacy, settings, true),
+    trend: simulate(predictions, trend, settings, true),
     long: simulate(predictions, alwaysLong, settings),
     stress: simulate(predictions, model, stressSettings),
   };
+  const interval = pairedInterval(strategies.model.curve, strategies.trend.curve);
+  const directional = {
+    model: evaluation,
+    legacy: evaluate(predictions, legacy, point => point.pUp),
+    trend: signalAccuracy(predictions, trend),
+  };
+  if (externalSignals) {
+    const sides = matchSignals(externalSignals, predictions.map(point => point.signalTime));
+    const external = point => ({ side: sides.get(point.signalTime), reason: 'Arah dari CSV pembanding' });
+    strategies.external = simulate(predictions, external, settings, true);
+    directional.external = signalAccuracy(predictions, external);
+  }
+  const verdict = assessment(evaluation, strategies.model, strategies.trend, strategies.stress);
+  if (verdict.code !== 'insufficient' && (!interval || interval.low <= 0)) {
+    verdict.reasons.push('Interval selisih return harian terhadap EMA belum seluruhnya di atas nol.');
+    verdict.code = 'review';
+  }
   return {
-    settings, testStart: date(predictions[0].bar.time), testEnd: date(latest.bar.time), rows: candles.length, warmupRows: split + 1,
+    settings, interval, directional, testStart: date(predictions[0].bar.time), testEnd: date(latest.bar.time), rows: candles.length, warmupRows: split + 1,
     evaluation, periods,
-    lastReview: { time: date(latest.signalTime), outcomeTime: date(latest.bar.time), actual: latest.actual, pUp: latest.pUp,
-      factors: latest.factors.sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 3),
-      decision: model(latest), volatility: latest.volatility, disagreement: latest.disagreement },
-    strategies, assessment: assessment(evaluation, strategies.model, strategies.trend, strategies.stress),
+    lastReview: { time: date(latest.signalTime), outcomeTime: date(latest.bar.time), actual: latest.actual, pUp: latest.costPUp,
+      factors: latest.costScores[0].factors.sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 3),
+      evaluatedSide: latest.costScores[0].side, decision: model(latest) },
+    strategies, assessment: verdict, signalTimes: predictions.map(point => date(point.signalTime)),
   };
 }
