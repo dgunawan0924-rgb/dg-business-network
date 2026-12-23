@@ -10,6 +10,7 @@
   --mint: #76ddbc;
   --red: #ff9d96;
   --blue: #91b9f5;
+  --violet: #c9adef;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --body: Manrope, system-ui, sans-serif;
   --heading: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
@@ -69,6 +70,11 @@ legend { padding: 0 .3rem; font-size: .8rem; font-weight: 800; }
 .secondary:hover:not(:disabled), select:hover { border-color: var(--gold); }
 .setup-note, .muted { color: var(--muted); font-size: .78rem; }
 .setup-note { margin-top: .75rem; }
+.benchmark-controls { margin: .8rem 0 .2rem; padding: .55rem .65rem; border: 1px solid var(--stroke); border-radius: .4rem; font-size: .75rem; }
+.benchmark-controls label { display: grid; gap: .35rem; margin-top: .5rem; font-weight: 750; }
+.benchmark-controls input { width: 100%; min-width: 0; color: var(--ink); background: var(--inset); border: 1px solid var(--stroke); border-radius: .3rem; padding: .35rem; }
+.benchmark-controls p, .table-note { margin-top: .4rem; }
+.benchmark-controls p { color: var(--muted); }
 .run-status, .run-error { padding: .6rem .8rem; border: 1px solid var(--stroke); margin-bottom: .6rem; border-radius: .4rem; }
 .run-status { color: var(--muted); }
 .run-status:empty { display: none; }
@@ -124,7 +130,7 @@ summary { cursor: pointer; color: var(--gold); font-weight: 750; }
 @media (max-width: 57rem) {
   .workspace { grid-template-columns: minmax(0,1fr); }
   #config { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: .8rem; align-items: center; }
-  #config fieldset, #config .primary { grid-column: 1 / -1; }
+  #config fieldset, #config .primary, #config .benchmark-controls { grid-column: 1 / -1; }
 }
 @media (max-width: 38rem) {
   .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }

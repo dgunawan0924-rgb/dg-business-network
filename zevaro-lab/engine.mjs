@@ -297,7 +297,7 @@ export function runLab(candles, input = {}, externalSignals) {
     legacy: evaluate(predictions, legacy, point => point.pUp),
     trend: signalAccuracy(predictions, trend),
   };
-  if (externalSignals) {
+  if (externalSignals !== undefined) {
     const sides = matchSignals(externalSignals, predictions.map(point => point.signalTime));
     const external = point => ({ side: sides.get(point.signalTime), reason: 'Arah dari CSV pembanding' });
     strategies.external = simulate(predictions, external, settings, true);

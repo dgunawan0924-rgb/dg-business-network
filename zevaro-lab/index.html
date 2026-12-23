@@ -42,8 +42,17 @@
           <label class="field">Modal awal <span class="unit"><input name="capital" type="number" min="100" max="10000000" step="any" value="10000" required><span>USD</span></span></label>
           <label class="field">Risiko per transaksi <span class="unit"><input name="riskPct" type="number" min="0.1" max="2" step="0.1" value="0.5" required><span>%</span></span></label>
           <label class="field">Biaya per sisi <span class="unit"><input name="costBps" type="number" min="0" max="100" step="0.1" value="4" required><span>bps</span></span></label>
-          <label class="field">Ambang probabilitas <span class="unit"><input name="confidence" type="number" min="52" max="80" step="1" value="57" required><span>%</span></span></label>
+          <label class="field">Ambang laba bersih V2 <span class="unit"><input name="confidence" type="number" min="52" max="80" step="1" value="55" required><span>%</span></span></label>
           <label class="field">Batas drawdown <span class="unit"><input name="maxDrawdownPct" type="number" min="2" max="30" step="0.5" value="10" required><span>%</span></span></label>
+          <details class="benchmark-controls">
+            <summary>Periode uji &amp; strategi eksternal</summary>
+            <label>Mulai uji (UTC) <input name="testFrom" type="date"></label>
+            <p>Opsional. Kosongkan untuk memakai 55% data awal sebagai pemanasan.</p>
+            <label>CSV sinyal pembanding <input id="signal-file" type="file" accept=".csv,.txt,text/csv,text/plain"></label>
+            <button type="button" id="signal-template" class="text-button" disabled>Unduh templat dari periode uji</button>
+            <p>Isi LONG, SHORT atau FLAT untuk setiap timestamp sebelum mengimpor.</p>
+            <button type="button" id="clear-signals" class="text-button" hidden>Hapus CSV pembanding</button>
+          </details>
           <button class="primary" id="run" type="submit">Jalankan backtest <span aria-hidden="true">→</span></button>
         </form>
         <p class="setup-note">CSV tetap di browser. Hasil berlaku untuk data, periode, dan biaya yang dipilih.</p>
@@ -59,11 +68,11 @@
             <div><dt>Return bersih</dt><dd id="net">—</dd></div>
             <div><dt>Drawdown maks.</dt><dd id="drawdown">—</dd></div>
             <div><dt>Akurasi arah</dt><dd id="accuracy">—</dd><small id="accuracy-n"></small></div>
-            <div><dt>Brier score</dt><dd id="brier">—</dd><small id="brier-reference"></small></div>
+            <div><dt>Brier arah</dt><dd id="brier">—</dd><small id="brier-reference"></small></div>
           </dl>
 
           <article class="panel chart-panel">
-            <div class="section-heading"><div><h2>Kurva ekuitas</h2><p>Periode walk-forward · setelah biaya</p></div><label class="chart-select">Garis <select id="chart-mode" aria-label="Strategi pada grafik"><option value="all">Semua strategi</option><option value="model">Model AI</option><option value="trend">Tren EMA</option><option value="stress">Biaya 2×</option><option value="long">Selalu long</option></select></label></div>
+            <div class="section-heading"><div><h2>Kurva ekuitas</h2><p>Periode walk-forward · setelah biaya</p></div><label class="chart-select">Garis <select id="chart-mode" aria-label="Strategi pada grafik"></select></label></div>
             <canvas id="equity" role="img" aria-label="Kurva perubahan ekuitas; angka akhir tersedia di tabel pembanding."></canvas>
             <ul class="legend" id="legend" aria-label="Legenda grafik"></ul>
           </article>
@@ -71,9 +80,11 @@
           <article class="panel comparison">
             <div class="section-heading"><div><h2>Pembanding strategi</h2><p id="comparison-note"></p></div></div>
             <div class="table-wrap" tabindex="0" aria-label="Tabel pembanding strategi"><table>
-              <thead><tr><th scope="col">Strategi</th><th scope="col">Return bersih</th><th scope="col">Drawdown</th><th scope="col">Transaksi</th><th scope="col">Menang</th><th scope="col">R/trade</th></tr></thead>
+              <thead><tr><th scope="col">Strategi</th><th scope="col">Return bersih</th><th scope="col">Drawdown</th><th scope="col">Transaksi</th><th scope="col">Arah benar*</th><th scope="col">Menang</th><th scope="col">R/trade</th></tr></thead>
               <tbody id="comparisons"></tbody>
             </table></div>
+            <p class="muted table-note">*Akurasi arah dihitung pada sinyal yang lolos filter. Jumlah sinyal dapat berbeda dari transaksi.</p>
+            <p class="muted" id="paired-interval"></p>
             <div class="assessment"><strong id="assessment-title"></strong><p id="assessment-reasons" class="muted"></p></div>
           </article>
         </div>
@@ -106,7 +117,7 @@
 
       <section class="panel journal" id="journal" aria-labelledby="journal-title">
         <div class="section-heading journal-head"><div><h2 id="journal-title">Jurnal simulasi</h2><p id="journal-count"></p></div>
-          <div class="actions"><label>Filter <select id="journal-filter" aria-label="Filter hasil jurnal"><option value="all">Semua</option><option value="wins">Menang</option><option value="losses">Rugi</option><option value="long">LONG</option><option value="short">SHORT</option></select></label><button id="csv-export" class="secondary" type="button">Ekspor CSV</button><button id="report-export" class="secondary" type="button">Ekspor laporan</button></div>
+          <div class="actions"><label>Strategi <select id="journal-strategy" aria-label="Strategi pada jurnal"></select></label><label>Filter <select id="journal-filter" aria-label="Filter hasil jurnal"><option value="all">Semua</option><option value="wins">Menang</option><option value="losses">Rugi</option><option value="long">LONG</option><option value="short">SHORT</option></select></label><button id="csv-export" class="secondary" type="button">Ekspor CSV</button><button id="report-export" class="secondary" type="button">Ekspor laporan</button></div>
         </div>
         <div class="table-wrap" tabindex="0" aria-label="Tabel jurnal perdagangan simulasi"><table>
           <thead><tr><th scope="col">Waktu UTC</th><th scope="col">Arah</th><th scope="col">Masuk</th><th scope="col">Keluar</th><th scope="col">Alasan keluar</th><th scope="col">P/L bersih</th><th scope="col">Audit</th></tr></thead>
@@ -119,14 +130,28 @@
     <section id="method" class="panel methodology" aria-labelledby="method-title">
       <h2 id="method-title">Metode &amp; format data</h2>
       <div class="method-grid">
-        <div><h3>Walk-forward</h3><p>Model regresi logistik cepat dan lambat dilatih ulang tiap 24 candle. Sekitar 55% data awal menjadi pemanasan. Setiap prediksi memakai candle yang sudah selesai, lalu disimulasikan pada candle berikutnya. Brier score yang lebih rendah berarti probabilitas lebih dekat ke hasil aktual pada sampel tersebut.</p></div>
+        <div><h3>Walk-forward V2</h3><p>Model dilatih ulang tiap 24 candle. V2 memperkirakan laba bersih dan ekspektasi dalam satuan risiko (R) untuk LONG dan SHORT. Brier mengukur kualitas probabilitas arah untuk seluruh candle uji yang bergerak. Skor lebih rendah lebih baik.</p></div>
         <div><h3>Eksekusi simulasi</h3><p>Masuk pada harga pembukaan, keluar saat stop, target, atau penutupan candle. Jika stop dan target tersentuh dalam candle yang sama, stop dihitung lebih dahulu. Biaya per sisi mencakup estimasi spread, komisi, dan slippage. Eksposur maksimum 1× ekuitas. Batas drawdown menghentikan posisi baru setelah batas terlewati.</p></div>
         <div><h3>CSV OHLC</h3><p>Gunakan 300–20.000 candle dengan interval konsisten dan waktu unik berurutan. Kolom minimum <code>date,open,high,low,close</code>. Waktu tanpa zona dianggap UTC. Format ISO, tanggal MetaTrader bertitik, dan timestamp Unix didukung.</p><a href="./example.csv" download>Unduh contoh CSV sintetis</a></div>
       </div>
       <details class="historical">
-        <summary>Hasil uji referensi XAUUSD harian</summary>
+        <summary>Uji baru XAUUSD D1 · Juni 2025 hingga November 2026</summary>
+        <p>372 candle uji dari arsip Infinox MT5. Biaya 4 bps per sisi, risiko 0,5%, dan aturan pengisian yang sama. Model V2 belum lolos evaluasi pada periode ini.</p>
+        <div class="table-wrap" tabindex="0" aria-label="Hasil pembanding pada holdout baru"><table>
+          <thead><tr><th scope="col">Strategi</th><th scope="col">Return bersih</th><th scope="col">Drawdown</th><th scope="col">Transaksi</th><th scope="col">Akurasi arah</th><th scope="col">Brier</th></tr></thead>
+          <tbody><tr><td>AI V2</td><td>−2,03%</td><td>2,54%</td><td>78</td><td>52,56%</td><td>0,2499</td></tr><tr><td>AI V1</td><td>−0,75%</td><td>3,68%</td><td>155</td><td>56,13%</td><td>0,2515</td></tr><tr><td>EMA 8/24</td><td>+8,89%</td><td>3,14%</td><td>313</td><td>53,99%</td><td>—</td></tr><tr><td>AI V2 · biaya 2×</td><td>−3,04%</td><td>3,21%</td><td>78</td><td>—</td><td>—</td></tr></tbody>
+        </table></div>
+        <p>Interval 90% selisih rata-rata return per candle terhadap EMA adalah −5,41 hingga −0,50 bps. Nilai ini dihitung dari bootstrap blok berpasangan pada sampel tersebut. <a href="https://github.com/simom1/XAUUSD-history" target="_blank" rel="noopener noreferrer">Sumber OHLC XAUUSD</a></p>
+      </details>
+      <details class="historical">
+        <summary>Uji awal AI V1 · 2016 hingga Juni 2025</summary>
         <p>Dari 5.391 candle sumber, periode uji 14 Januari 2016–6 Juni 2025 menghasilkan akurasi arah 50,34% pada 441 dari 2.425 candle yang dinilai. Brier model 0,2515 dibanding acuan 0,2506. Dengan biaya 4 bps per sisi, return simulasi model −9,66% dan tren EMA −7,17%. Batas drawdown 10% tercapai pada model dan tren EMA.</p>
         <p>Model belum lolos kriteria lab pada sampel ini. Arsip harga berasal dari ekspor MetaTrader 4 pihak ketiga. <a href="https://github.com/FeziweMelvin/XAUUSD-Gold-Price" target="_blank" rel="noopener noreferrer">Lihat sumber data</a></p>
+      </details>
+      <details class="historical">
+        <summary>HyperGrok dan 7Candle / 7Naga Chen Kuo Sen</summary>
+        <p>HyperGrok mendokumentasikan alur riset untuk strategi yang aturannya ditentukan pengguna. Pembandingan di sini memerlukan strategi tertentu dan sinyal untuk seluruh periode. <a href="https://github.com/galleonlabs/hypergrok-trading-desk/blob/main/skills/desk-strategy-lab/SKILL.md" target="_blank" rel="noopener noreferrer">Aturan pengujian HyperGrok</a></p>
+        <p>Traxindo mengonfirmasi 7Candle dan 7Naga sebagai materi kelas Chen Kuo Sen. Halaman publik belum merinci aturan keduanya. Lab dapat menguji sinyal yang diizinkan lewat CSV; hasil mengikuti asumsi pengisian ZEVARO77. <a href="https://lynk.id/traxindo/5E2x7Qq" target="_blank" rel="noopener noreferrer">Kelas resmi Traxindo</a></p>
       </details>
       <p class="method-end">Untuk riset dan edukasi. Simulasi OHLC tidak menangkap likuiditas atau urutan transaksi di dalam candle. Hasil historis atau sintetis tidak menjamin hasil perdagangan aktual.</p>
     </section>
