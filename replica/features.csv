@@ -1,0 +1,9 @@
+feature,area,priority,original,clone,notes
+Historical replay,Research,must,yes,yes,Imported OHLC in a browser
+Rules and model comparison,Strategy,must,yes,yes,Common execution model and test period
+Position and drawdown limits,Risk,must,yes,yes,Risk budget includes costs
+Trade journal,Review,must,yes,yes,Inspectable exit reason and CSV
+Venue data and funding,Market,could,yes,skip,Different market and data feed
+Real orders,Execution,could,yes,skip,Research simulation scope
+Walk-forward calibration,Evaluation,should,unknown,yes,Public comparative evidence unavailable
+Double-cost replay,Evaluation,should,unknown,yes,Public comparative evidence unavailable

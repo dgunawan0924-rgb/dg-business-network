@@ -109,8 +109,11 @@ html{scroll-behavior:smooth}
 .zevaro-copy .section-kicker{text-align:left;font-size:10px}
 .zevaro-copy h2{margin:7px 0 12px;font-size:clamp(34px,5vw,49px);line-height:1.04;max-width:19ch}
 .zevaro-copy p{margin:0;max-width:49ch;color:#bdc8d3;font-size:14px;line-height:1.7}
-.zevaro-cta{margin-top:18px;min-height:44px;background:#d9b66e;color:#0e1924;font-size:12px;letter-spacing:0}
+.zevaro-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:18px}
+.zevaro-cta{display:inline-flex;align-items:center;min-height:44px;background:#d9b66e;color:#0e1924;font-size:12px;letter-spacing:0}
 .zevaro-cta:hover{background:#efcd8b}
+.zevaro-consult{min-height:44px;padding:6px 0;color:var(--gold2);border:0;background:none;font-size:12px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.zevaro-consult:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
 .market-topics{margin:0;padding:0 clamp(14px,2.6vw,23px);background:#0b1928;border:1px solid #2c4257;border-radius:5px}
 .market-topics div{padding:14px 0}.market-topics div+div{border-top:1px solid #263a4e}
 .market-topics dt{color:#e7c991;font-size:13px;font-weight:800}
@@ -387,7 +390,10 @@ html{scroll-behavior:smooth}
       <div class="section-kicker">ZEVARO77</div>
       <h2 id="zevaro-title">Trading Education &amp; Market Insight</h2>
       <p>Danni Gunawan, trader aktif, membagikan praktik membaca pasar, menyusun rencana, dan meninjau keputusan trading.</p>
-      <button class="goldbtn zevaro-cta" type="button" onclick="openConsultFor('ZEVARO77')">Bahas edukasi trading</button>
+      <div class="zevaro-actions">
+        <a class="goldbtn zevaro-cta" href="zevaro-lab/">Buka Trading Lab XAUUSD <span aria-hidden="true">&nbsp;↗</span></a>
+        <button class="zevaro-consult" type="button" onclick="openConsultFor('ZEVARO77')">Bahas edukasi trading</button>
+      </div>
     </div>
     <dl class="market-topics">
       <div><dt>Analisis XAUUSD</dt><dd>Baca konteks pergerakan emas dan susun skenario pasar.</dd></div>
